@@ -96,6 +96,14 @@ export const editorWorkspaceStyles = {
   flex: 1,
   minHeight: 0,
   minWidth: 0,
+}
+
+export const editorWorkspaceRowStyles = {
+  display: 'flex',
+  flexDirection: 'row',
+  flex: 1,
+  minHeight: 0,
+  minWidth: 0,
   '& > .split-component': {
     flex: 1,
     minWidth: 0,
@@ -245,10 +253,38 @@ export const editorDialogPaperStyles = {
   },
 }
 
+const SETTINGS_PANEL_WIDTH = 400
+
 export const settingsDrawerStyles = {
-  width: { xs: '100%', sm: 400 },
+  width: { xs: '100%', sm: SETTINGS_PANEL_WIDTH },
   maxWidth: '100%',
   overflow: 'hidden',
+}
+
+export const settingsSidebarStyles = {
+  display: 'flex',
+  flexDirection: 'column',
+  width: SETTINGS_PANEL_WIDTH,
+  maxWidth: '40%',
+  flexShrink: 0,
+  minHeight: 0,
+  overflow: 'hidden',
+  borderLeft: 1,
+  borderColor: 'divider',
+  bgcolor: 'background.paper',
+}
+
+export const settingsPanelHeaderStyles = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  p: 2,
+  flexShrink: 0,
+}
+
+export const settingsPanelControlStyles = {
+  minWidth: 44,
+  minHeight: 44,
 }
 
 export const themeOptionStyles = {

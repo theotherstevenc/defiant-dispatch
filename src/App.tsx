@@ -1,9 +1,10 @@
 import './App.css'
 import { Box, CssBaseline, ThemeProvider } from '@mui/material'
 
-import { EditorContainer, EditorConfigActions, EditorContentDelivery } from './components'
+import { EditorContainer, EditorConfigActions, EditorContentDelivery, EditorSettingsPanel } from './components'
 import { EditorProvider } from './context/EditorContext'
-import { editorWorkspaceStyles } from './styles/global.styles'
+import { SettingsPanelProvider } from './context/SettingsPanelContext'
+import { editorWorkspaceRowStyles, editorWorkspaceStyles } from './styles/global.styles'
 import { usePreferredTheme } from './utils/usePreferredTheme'
 
 function App() {
@@ -13,13 +14,18 @@ function App() {
     <EditorProvider>
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <Box sx={{ pt: 1, flexShrink: 0 }}>
-          <EditorContentDelivery />
-        </Box>
-        <Box component='main' sx={editorWorkspaceStyles}>
-          <EditorContainer />
-          <EditorConfigActions />
-        </Box>
+        <SettingsPanelProvider>
+          <Box sx={{ pt: 1, flexShrink: 0 }}>
+            <EditorContentDelivery />
+          </Box>
+          <Box component='main' sx={editorWorkspaceStyles}>
+            <Box sx={editorWorkspaceRowStyles}>
+              <EditorContainer />
+              <EditorSettingsPanel />
+            </Box>
+            <EditorConfigActions />
+          </Box>
+        </SettingsPanelProvider>
       </ThemeProvider>
     </EditorProvider>
   )
