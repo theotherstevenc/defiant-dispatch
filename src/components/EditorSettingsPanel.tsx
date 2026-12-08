@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react'
 
 import { useSettingsPanelContext } from '../context/SettingsPanelContext'
 import { settingsDrawerStyles, settingsPanelControlStyles, settingsPanelHeaderStyles, settingsSidebarStyles } from '../styles/global.styles'
-import { LABEL_CLOSE, SETTINGS_PIN_LABEL, TOOLBAR_SETTINGS_LABEL } from '../utils/constants'
+import { LABEL_CLOSE, SETTINGS_PIN_LABEL, SETTINGS_TOGGLE_SHORTCUT_KEY, SETTINGS_UNPIN_LABEL, TOOLBAR_SETTINGS_LABEL } from '../utils/constants'
 import { useMinifyMarkup } from '../utils/useMinifyMarkup'
 
 import EditorSettingsContent from './EditorSettingsContent'
@@ -26,14 +26,31 @@ const EditorSettingsPanel = (): ReactElement | null => {
     const previous = previousRef.current
     previousRef.current = { isOpen: isSettingsOpen, isDocked: isSettingsDocked }
     if (previous.isOpen && !isSettingsOpen) {
-      settingsButtonRef.current?.focus()
+      // Leave focus alone if it is elsewhere (e.g. the editor, when closed via the keyboard shortcut).
+      const activeElement = document.activeElement
+      const isFocusLost = !activeElement || activeElement === document.body || Boolean(activeElement.closest('#editor-settings'))
+      if (isFocusLost) settingsButtonRef.current?.focus()
     } else if (isSettingsOpen && previous.isDocked !== isSettingsDocked) {
       pinButtonRef.current?.focus()
     }
   }, [isSettingsOpen, isSettingsDocked, settingsButtonRef])
 
+  // Cmd/Ctrl+S toggles settings instead of the browser's "Save page". Capture phase so the editor can't swallow it first.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const isToggleShortcut =
+        (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === SETTINGS_TOGGLE_SHORTCUT_KEY
+      if (!isToggleShortcut) return
+      event.preventDefault()
+      if (!event.repeat) setIsSettingsOpen(!isSettingsOpen)
+    }
+    window.addEventListener('keydown', handleKeyDown, true)
+    return () => window.removeEventListener('keydown', handleKeyDown, true)
+  }, [isSettingsOpen, setIsSettingsOpen])
+
   const handleClose = () => setIsSettingsOpen(false)
   const handleTogglePin = () => setIsSettingsPinned(!isSettingsPinned)
+  const pinLabel = isSettingsPinned ? SETTINGS_UNPIN_LABEL : SETTINGS_PIN_LABEL
 
   const panelBody = (
     <>
@@ -43,13 +60,8 @@ const EditorSettingsPanel = (): ReactElement | null => {
         </Typography>
         <Box sx={{ display: 'flex' }}>
           {canDockSettings && (
-            <Tooltip title={SETTINGS_PIN_LABEL} disableInteractive>
-              <IconButton
-                ref={pinButtonRef}
-                aria-label={SETTINGS_PIN_LABEL}
-                aria-pressed={isSettingsPinned}
-                onClick={handleTogglePin}
-                sx={settingsPanelControlStyles}>
+            <Tooltip title={pinLabel} disableInteractive>
+              <IconButton ref={pinButtonRef} aria-label={pinLabel} onClick={handleTogglePin} sx={settingsPanelControlStyles}>
                 {isSettingsPinned ? <PushPinIcon /> : <PushPinOutlinedIcon />}
               </IconButton>
             </Tooltip>

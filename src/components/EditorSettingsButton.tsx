@@ -2,7 +2,7 @@ import SettingsIcon from '@mui/icons-material/Settings'
 import { Tooltip } from '@mui/material'
 
 import { useSettingsPanelContext } from '../context/SettingsPanelContext'
-import { TOOLBAR_SETTINGS_LABEL } from '../utils/constants'
+import { SETTINGS_TOGGLE_ARIA_KEYSHORTCUTS, TOOLBAR_SETTINGS_LABEL } from '../utils/constants'
 
 import { StyledIconButton } from './StyledIconButton'
 
@@ -18,6 +18,7 @@ const EditorSettingsButton = (): ReactElement => {
         aria-label={TOOLBAR_SETTINGS_LABEL}
         aria-haspopup={isSettingsDocked ? undefined : 'dialog'}
         aria-expanded={isSettingsOpen}
+        aria-keyshortcuts={SETTINGS_TOGGLE_ARIA_KEYSHORTCUTS}
         aria-controls={isSettingsOpen ? 'editor-settings' : undefined}
         onClick={() => setIsSettingsOpen(!isSettingsOpen)}>
         <SettingsIcon />
