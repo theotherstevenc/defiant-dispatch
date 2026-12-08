@@ -50,7 +50,7 @@ describe('useWorkingFileOrder', () => {
 
     act(() => listeners[0].onData(['b', 'a']))
     expect(result.current.canReorder).toBe(true)
-    expect(ids(result.current.orderedFiles)).toEqual(['b', 'a', 'c'])
+    expect(ids(result.current.orderedFiles)).toEqual(['c', 'b', 'a'])
     act(() => listeners[0].onData(['c', 'b', 'a']))
     expect(ids(result.current.orderedFiles)).toEqual(['c', 'b', 'a'])
     expect(saveWorkingFileOrder).not.toHaveBeenCalled()
@@ -212,7 +212,7 @@ describe('useWorkingFileOrder', () => {
       resolveSave()
       await pending
     })
-    expect(ids(result.current.orderedFiles)).toEqual(['b', 'a', 'c'])
+    expect(ids(result.current.orderedFiles)).toEqual(['a', 'c', 'b'])
     expect(result.current.isSaving).toBe(false)
     unmount()
     expect(listeners[1].unsubscribe).toHaveBeenCalledOnce()
@@ -231,17 +231,17 @@ describe('useWorkingFileOrder', () => {
     expect(result.current.isLoading).toBe(true)
     expect(result.current.canReorder).toBe(false)
     act(() => listeners[1].onData(['c']))
-    expect(ids(result.current.orderedFiles)).toEqual(['c', 'a', 'b'])
+    expect(ids(result.current.orderedFiles)).toEqual(['a', 'b', 'c'])
   })
 
-  it('reconciles file creation, deletion and renaming without writing preferences', () => {
+  it('reconciles file creation, deletion and renaming without writing preferences, listing new files first', () => {
     const { result, rerender } = renderHook(({ currentFiles }) => useWorkingFileOrder('user-a', currentFiles), {
       initialProps: { currentFiles: files },
     })
     act(() => listeners[0].onData(['c', 'b', 'a']))
     rerender({ currentFiles: [{ ...files[1], fileName: 'Renamed' }, files[0], { ...files[2], id: 'new' }] })
-    expect(ids(result.current.orderedFiles)).toEqual(['b', 'a', 'new'])
-    expect(result.current.orderedFiles[0].fileName).toBe('Renamed')
+    expect(ids(result.current.orderedFiles)).toEqual(['new', 'b', 'a'])
+    expect(result.current.orderedFiles[1].fileName).toBe('Renamed')
     expect(saveWorkingFileOrder).not.toHaveBeenCalled()
   })
 })

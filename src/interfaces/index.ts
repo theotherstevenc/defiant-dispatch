@@ -35,6 +35,7 @@ export interface WorkingFile {
   text: string
   amp: string
   isFileLocked: boolean
+  createdAt?: string
 }
 
 export interface WorkingFilePreferences {
