@@ -4,7 +4,7 @@ import {
   Authenticator,
   EditorFileMenu,
   EditorFileStatus,
-  EditorSettingsDrawer,
+  EditorSettingsButton,
   InputFormatHTML,
   InputLockFile,
   InputToggleWorkingFiles,
@@ -22,7 +22,7 @@ const EditorConfigActions = () => (
     </Box>
     <EditorFileStatus />
     <Box sx={[commandGroupStyles, editorToolbarEndStyles]}>
-      <EditorSettingsDrawer />
+      <EditorSettingsButton />
       <Authenticator />
     </Box>
   </Box>

@@ -63,7 +63,7 @@ This is a single-page React client backed only by Firebase:
 
 - `src/` is React 19 + TypeScript + Vite 7 + MUI 7, with Monaco (`@monaco-editor/react`) as the code editor and `react-split` for resizable panes. There is no client router.
 - `functions/` is a single Express 5 app exported as one HTTP function, `api`, from `functions/src/index.ts`. Routes are `/encrypt`, `/send`, `/upload`, and `/version`.
-- Application state lives in five context providers. `src/main.tsx` nests `AuthProvider` → `EditorConfigProvider` → `EmailSettingsProvider` → `ThemeSettingsProvider`, and `App.tsx` adds `EditorProvider` inside those. Provider order matters: `EditorConfigContext` consumes `useAuthContext`.
+- Application state lives in six context providers. `src/main.tsx` nests `AuthProvider` → `EditorConfigProvider` → `EmailSettingsProvider` → `ThemeSettingsProvider`, and `App.tsx` adds `EditorProvider` inside those, plus `SettingsPanelProvider` inside the MUI `ThemeProvider` (it reads theme breakpoints). Provider order matters: `EditorConfigContext` consumes `useAuthContext`.
 - The browser talks to Firestore directly using the modular `firebase/firestore` SDK. Working-file reads and writes go through `src/services/workingFilesService.ts`; editor settings are a live `onSnapshot` listener on the `config/editorSettings` document in `EditorConfigContext`.
 - Data logic belongs in `src/services/`. Components should call service functions rather than constructing Firestore refs inline. `src/utils/updateFirestoreDoc.ts` is the generic merge-write helper.
 - Firestore listeners return unsubscribe functions. Always clean them up in the `useEffect` return.

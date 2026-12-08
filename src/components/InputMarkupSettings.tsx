@@ -1,8 +1,6 @@
 import { Checkbox, FormControlLabel } from '@mui/material'
-import { useEffect } from 'react'
 
 import { useEditorConfigContext } from '../context/EditorConfigContext'
-import { useEditorContext } from '../context/EditorContext'
 import { db } from '../firebase'
 import {
   FIRESTORE_COLLECTION_CONFIG,
@@ -11,14 +9,12 @@ import {
   SETTINGS_CHECKBOX_LABEL_PREVENT_THREADING,
   SETTINGS_CHECKBOX_LABEL_WORD_WRAP,
 } from '../utils/constants'
-import { customMinifier } from '../utils/customMinifier'
 import { logError } from '../utils/logError'
 import { updateFirestoreDoc } from '../utils/updateFirestoreDoc'
 import { useRenderCount } from '../utils/useRenderCount'
 
 const InputMarkupSettings = () => {
   useRenderCount('InputMarkupSettings')
-  const { setHtml, html, setOriginalHtml, originalHtml } = useEditorContext()
   const { isMinifyEnabled, setIsMinifyEnabled, isWordWrapEnabled, setIsWordWrapEnabled, isPreventThreadingEnabled, setIsPreventThreadingEnabled } =
     useEditorConfigContext()
 
@@ -55,22 +51,6 @@ const InputMarkupSettings = () => {
       logError('Error updating Firestore document', 'InputMarkupSettings', error)
     }
   }
-
-  const updateHtml = () => {
-    if (isMinifyEnabled) {
-      setOriginalHtml(html)
-      setHtml(customMinifier(html))
-    } else {
-      setHtml(originalHtml)
-    }
-  }
-
-  useEffect(() => {
-    updateHtml()
-
-    // html and originalHtml are guaranteed current because the editor is readOnly while minified, so we can safely ignore the exhaustive-deps rule here
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMinifyEnabled])
 
   return (
     <>

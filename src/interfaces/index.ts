@@ -94,3 +94,13 @@ export interface EditorConfigContextProps {
   hideWorkingFiles: boolean
   setHideWorkingFiles: React.Dispatch<React.SetStateAction<boolean>>
 }
+
+export interface SettingsPanelContextProps {
+  isSettingsOpen: boolean
+  setIsSettingsOpen: (isSettingsOpen: boolean) => void
+  isSettingsPinned: boolean
+  setIsSettingsPinned: (isSettingsPinned: boolean) => void
+  canDockSettings: boolean
+  isSettingsDocked: boolean
+  settingsButtonRef: React.RefObject<HTMLButtonElement | null>
+}

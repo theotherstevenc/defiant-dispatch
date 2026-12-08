@@ -92,12 +92,10 @@ describe('InputMarkupSettings', () => {
     })
   })
 
-  it('calls setOriginalHtml and setHtml when minify is enabled', () => {
+  it('renders minify unchecked without rewriting editor content on mount', () => {
     render(<InputMarkupSettings />)
 
-    // The useEffect runs on mount with isMinifyEnabled=false, which calls setHtml(originalHtml='')
-    // That's the initial behavior. Let's verify the checkbox renders unchecked:
-    const minifyCheckbox = screen.getByLabelText('Minify')
-    expect(minifyCheckbox).not.toBeChecked()
+    expect(screen.getByLabelText('Minify')).not.toBeChecked()
+    expect(mockSetHtml).not.toHaveBeenCalled()
   })
 })

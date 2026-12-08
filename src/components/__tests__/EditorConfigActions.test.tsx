@@ -5,9 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEditorConfigContext } from '../../context/EditorConfigContext'
 import { useEditorContext } from '../../context/EditorContext'
 import { useEmailSettingsContext } from '../../context/EmailSettingsContext'
+import { SettingsPanelProvider } from '../../context/SettingsPanelContext'
 import { encryptString } from '../../utils/encryptString'
 import { updateFirestoreDoc } from '../../utils/updateFirestoreDoc'
 import EditorConfigActions from '../EditorConfigActions'
+import EditorSettingsPanel from '../EditorSettingsPanel'
 
 vi.mock('../../firebase', () => ({ db: {} }))
 vi.mock('firebase/auth', () => ({ getAuth: vi.fn(() => ({})) }))
@@ -64,9 +66,35 @@ const configState = {
   setHideWorkingFiles: vi.fn(),
 }
 
+const renderToolbar = () =>
+  render(
+    <SettingsPanelProvider>
+      <EditorConfigActions />
+      <EditorSettingsPanel />
+    </SettingsPanelProvider>
+  )
+
+const mockMatchMedia = (matches: boolean) => {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+  )
+}
+
 describe('EditorConfigActions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.unstubAllGlobals()
+    localStorage.clear()
     vi.mocked(useEditorContext).mockReturnValue(editorState)
     vi.mocked(useEditorConfigContext).mockReturnValue(configState)
     vi.mocked(useEmailSettingsContext).mockReturnValue({
@@ -80,7 +108,7 @@ describe('EditorConfigActions', () => {
   })
 
   it('keeps settings in the drawer and restores focus to the bottom bar after closing', async () => {
-    render(<EditorConfigActions />)
+    renderToolbar()
     expect(screen.queryByRole('textbox', { name: 'host' })).not.toBeInTheDocument()
     const settingsButton = screen.getByRole('button', { name: 'Settings' })
     settingsButton.focus()
@@ -99,7 +127,7 @@ describe('EditorConfigActions', () => {
   })
 
   it('groups all three checkboxes together while retaining accessible section and theme names', () => {
-    render(<EditorConfigActions />)
+    renderToolbar()
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
 
     const options = screen.getByRole('region', { name: 'Content options' })
@@ -116,7 +144,7 @@ describe('EditorConfigActions', () => {
 
   it('does not reapply minification when opening or reopening settings', async () => {
     vi.mocked(useEditorConfigContext).mockReturnValue({ ...configState, isMinifyEnabled: true })
-    render(<EditorConfigActions />)
+    renderToolbar()
     expect(editorState.setHtml).toHaveBeenCalledTimes(1)
     expect(editorState.setOriginalHtml).toHaveBeenCalledTimes(1)
     const settingsButton = screen.getByRole('button', { name: 'Settings' })
@@ -131,7 +159,7 @@ describe('EditorConfigActions', () => {
   })
 
   it('preserves blur-based sender saves and password encryption inside settings', async () => {
-    render(<EditorConfigActions />)
+    renderToolbar()
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     fireEvent.blur(screen.getByLabelText('host'), { target: { id: 'host', value: 'smtp.updated.com' } })
     fireEvent.blur(screen.getByLabelText('pass'), { target: { id: 'pass', value: 'new-password' } })
@@ -161,7 +189,7 @@ describe('EditorConfigActions', () => {
         setInputSenderSettings,
       }
     })
-    render(<EditorConfigActions />)
+    renderToolbar()
     const settingsButton = screen.getByRole('button', { name: 'Settings' })
     settingsButton.focus()
     fireEvent.click(settingsButton)
@@ -177,12 +205,73 @@ describe('EditorConfigActions', () => {
     expect(settingsButton).toHaveFocus()
   })
 
+  it('pins settings as a non-modal sidebar that persists, restores focus, and does not reapply minification', async () => {
+    mockMatchMedia(true)
+    vi.mocked(useEditorConfigContext).mockReturnValue({ ...configState, isMinifyEnabled: true })
+    const { unmount } = renderToolbar()
+    const settingsButton = screen.getByRole('button', { name: 'Settings' })
+    fireEvent.click(settingsButton)
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Settings' })).getByRole('button', { name: 'Pin settings as sidebar' }))
+
+    const sidebar = screen.getByRole('complementary', { name: 'Settings' })
+    const pinButton = within(sidebar).getByRole('button', { name: 'Unpin settings sidebar' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(pinButton).toHaveFocus()
+    expect(within(sidebar).getByRole('textbox', { name: 'host' })).toBeVisible()
+    expect(localStorage.getItem('SettingsPanelPinned')).toBe('true')
+    expect(editorState.setHtml).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('complementary', { name: 'Settings' })).not.toBeInTheDocument()
+    expect(settingsButton).toHaveFocus()
+
+    unmount()
+    renderToolbar()
+    const restoredSidebar = screen.getByRole('complementary', { name: 'Settings' })
+    fireEvent.click(within(restoredSidebar).getByRole('button', { name: 'Unpin settings sidebar' }))
+    const dialog = screen.getByRole('dialog', { name: 'Settings' })
+    expect(within(dialog).getByRole('button', { name: 'Pin settings as sidebar' })).toBeInTheDocument()
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement))
+    expect(localStorage.getItem('SettingsPanelPinned')).toBe('false')
+  })
+
+  it('toggles settings with Cmd/Ctrl+S, blocks the browser save, and leaves focus in the editor', () => {
+    mockMatchMedia(true)
+    localStorage.setItem('SettingsPanelPinned', 'true')
+    const { container } = renderToolbar()
+    fireEvent.click(within(screen.getByRole('complementary', { name: 'Settings' })).getByRole('button', { name: 'Close' }))
+    const editor = document.createElement('textarea')
+    container.appendChild(editor)
+    editor.focus()
+
+    expect(fireEvent.keyDown(editor, { key: 's', metaKey: true })).toBe(false)
+    expect(screen.getByRole('complementary', { name: 'Settings' })).toBeInTheDocument()
+    fireEvent.keyDown(editor, { key: 's', metaKey: true, repeat: true })
+    expect(screen.getByRole('complementary', { name: 'Settings' })).toBeInTheDocument()
+    fireEvent.keyDown(editor, { key: 'S', ctrlKey: true })
+    expect(screen.queryByRole('complementary', { name: 'Settings' })).not.toBeInTheDocument()
+    expect(editor).toHaveFocus()
+    expect(fireEvent.keyDown(editor, { key: 's', metaKey: true, shiftKey: true })).toBe(true)
+    expect(screen.queryByRole('complementary', { name: 'Settings' })).not.toBeInTheDocument()
+  })
+
+  it('keeps settings as a dialog without a pin control on small screens, even when pinned', () => {
+    mockMatchMedia(false)
+    localStorage.setItem('SettingsPanelPinned', 'true')
+    renderToolbar()
+    expect(screen.queryByRole('complementary', { name: 'Settings' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Settings' })
+    expect(within(dialog).queryByRole('button', { name: 'Pin settings as sidebar' })).not.toBeInTheDocument()
+  })
+
   it.each([
     ['Create New Project', 'Create New Project'],
     ['Rename Project', 'Rename Project'],
     ['Delete Project', 'Confirm Delete'],
   ])('keeps the %s dialog open after dismissing the File menu', async (action, title) => {
-    render(<EditorConfigActions />)
+    renderToolbar()
     const fileButton = screen.getByRole('button', { name: 'File' })
     fileButton.focus()
     fireEvent.click(fileButton)
@@ -200,7 +289,7 @@ describe('EditorConfigActions', () => {
   })
 
   it('supports arrow-key navigation past the upload action and restores focus on Escape', async () => {
-    render(<EditorConfigActions />)
+    renderToolbar()
     const fileButton = screen.getByRole('button', { name: 'File' })
     fileButton.focus()
     fireEvent.click(fileButton)
