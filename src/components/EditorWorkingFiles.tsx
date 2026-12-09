@@ -11,14 +11,14 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { Alert, Box, Button, Typography } from '@mui/material'
+import { Alert, Box, Button, GlobalStyles, Typography } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useAuthContext } from '../context/AuthContext'
 import { useEditorContext } from '../context/EditorContext'
 import { subscribeToWorkingFiles } from '../services/workingFilesService'
-import { visuallyHiddenStyles } from '../styles/global.styles'
+import { visuallyHiddenStyles, workingFileDraggingGlobalStyles } from '../styles/global.styles'
 import {
   WORKING_FILES_DRAG_CANCELLED,
   WORKING_FILES_DRAG_ENDED,
@@ -105,6 +105,7 @@ const EditorWorkingFiles = () => {
 
   return (
     <Box sx={{ p: 0.5, minWidth: 0 }} className='editor-working-files'>
+      {draggedFileId && <GlobalStyles styles={workingFileDraggingGlobalStyles} />}
       {isLoading && (
         <Typography variant='caption' aria-hidden='true'>
           {WORKING_FILES_LOADING}
