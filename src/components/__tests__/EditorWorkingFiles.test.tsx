@@ -67,6 +67,12 @@ const dismissMoveMenu = async () => {
   await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
 }
 
+// jsdom does not resolve the injected global rule in getComputedStyle, so check the injected CSS directly.
+const hasGlobalGrabbingCursor = () =>
+  [...document.querySelectorAll('style')].some(
+    (style) => style.textContent?.includes('*,*::before,*::after{cursor:') && style.textContent.includes('grabbing!important')
+  )
+
 describe('EditorWorkingFiles', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -170,7 +176,7 @@ describe('EditorWorkingFiles', () => {
     })
   })
 
-  it('shows a separate preview for the active file and removes it when dragging is cancelled', async () => {
+  it('shows a separate preview and grabbing cursor while dragging and removes both when cancelled', async () => {
     render(<EditorWorkingFiles />)
     const label = screen.getByText('File One')
     fireEvent.mouseDown(label, { button: 0, clientX: 100, clientY: 20 })
@@ -178,10 +184,12 @@ describe('EditorWorkingFiles', () => {
     await waitFor(() => expect(screen.getAllByText('File One')).toHaveLength(2))
     expect(screen.getAllByRole('button', { name: 'File One', pressed: true })).toHaveLength(1)
     expect(screen.getAllByText('File One').some((name) => name.closest('[aria-hidden="true"]'))).toBe(true)
+    expect(hasGlobalGrabbingCursor()).toBe(true)
 
     fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' })
 
     await waitFor(() => expect(screen.getAllByText('File One')).toHaveLength(1))
+    expect(hasGlobalGrabbingCursor()).toBe(false)
     expect(screen.getByRole('button', { name: 'File One', pressed: true })).toBeInTheDocument()
     expect(saveWorkingFileOrder).not.toHaveBeenCalled()
     expect(mockSetWorkingFileID).not.toHaveBeenCalled()

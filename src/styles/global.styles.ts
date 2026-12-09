@@ -342,6 +342,13 @@ export const workingFileDragHandleStyles = {
   justifyContent: 'center',
 }
 
+// Applied only while a working file is being dragged, so the cursor stays "grabbing" over any element under the pointer-transparent overlay.
+export const workingFileDraggingGlobalStyles = {
+  '*, *::before, *::after': {
+    cursor: 'grabbing !important',
+  },
+}
+
 export const workingFileSelectStyles = {
   flex: '1 1 0',
   minWidth: 0,
